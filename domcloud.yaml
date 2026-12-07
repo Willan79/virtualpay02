@@ -1,0 +1,41 @@
+# Script de despliegue de VirtualPay para DomCloud.
+# Se pega en: DomCloud -> (sitio) -> Setup -> Deploy -> Add a deployment task.
+# Repositorio: https://github.com/Willan79/virtualpay02
+#
+# Notas:
+# - `source` reemplaza todo el contenido de ~/public_html en cada despliegue,
+#   por eso el .env se regenera en `commands` a partir de las variables del hosting.
+# - Las claves de Rapyd se leen de ~/rapyd-secrets.env, un archivo creado una sola vez
+#   por SSH/Filestash y que NUNCA se sube al repositorio.
+
+source:
+  url: https://github.com/Willan79/virtualpay02.git
+  branch: main
+
+features:
+  - php 8.3
+  - mysql
+  - ssl always
+  - root: public_html/public
+
+nginx:
+  fastcgi: on
+
+commands:
+  - mkdir -p storage/logs
+  - |
+    cat > .env <<EOF
+    APP_ENV=production
+    APP_URL=https://$DOMAIN
+    DB_HOST=localhost
+    DB_PORT=3306
+    DB_DATABASE=$DATABASE
+    DB_USERNAME=$USERNAME
+    DB_PASSWORD=$MYPASSWD
+    RAPYD_BASE_URL=https://sandboxapi.rapyd.net
+    RAPYD_CONNECT_TIMEOUT=5
+    RAPYD_TIMEOUT=15
+    RAPYD_WEBHOOK_URL=https://$DOMAIN/webhook.php
+    RAPYD_WEBHOOK_VERIFY_WITH_API=true
+    EOF
+  - test -f "$HOME/rapyd-secrets.env" && cat "$HOME/rapyd-secrets.env" >> .env || true
