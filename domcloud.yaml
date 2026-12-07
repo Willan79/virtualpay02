@@ -17,11 +17,14 @@ features:
   - mysql
   - ssl always
   - root: public_html/public
+  - fix
 
 nginx:
+  root: public_html/public
   fastcgi: on
 
 commands:
+  - test -f public/index.php
   - mkdir -p storage/logs
   - |
     cat > .env <<EOF
